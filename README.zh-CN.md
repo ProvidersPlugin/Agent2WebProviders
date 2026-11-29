@@ -1,6 +1,6 @@
 # Agent2WebProviders
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [开发网页提供商插件](./docs/writing-web-provider-plugin.md)
 
 **网页提供商**是 [Agent2API](https://github.com/aimod-cc/Agent2API) 的官方网页提供商插件。
 它将智谱清言、DeepSeek 网页、Tabbit 与 OrcaTerm 账号接入网关的统一模型接口。

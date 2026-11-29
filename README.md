@@ -1,6 +1,6 @@
 # Agent2WebProviders
 
-**English** · [简体中文](README.zh-CN.md)
+**English** · [简体中文](README.zh-CN.md) · [Writing a Web Provider Plugin](./docs/writing-web-provider-plugin.en.md)
 
 **Web Providers** (网页提供商) is the official web-provider plugin for [Agent2API](https://github.com/aimod-cc/Agent2API).
 It connects Zhipu Qingyan, DeepSeek Web, Tabbit and OrcaTerm accounts to the gateway's unified model API.

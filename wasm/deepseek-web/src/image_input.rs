@@ -1,7 +1,7 @@
 //! 宿主入场图片只借用本次资源，不把大图转回 JSON/base64 或创建第二份资源。
 //! 兼容旧内联输入；GIF 保留完整原字节，不抽帧、不转码。
 //! 公共图仍仅走 fetch_public 的 PNG/JPEG/WebP，不扩大普通 HTTP 权限。
-//! 最多 15 张本地图片、50 张总图，单图 32 MiB/总 64 MiB；剩余 JSON 仍受 16 MiB ABI 限制。
+//! 最多 15 张本地图片、50 张总图，单图 32 MiB/总 64 MiB；剩余 JSON 仍受插件通道单条消息上限限制。
 
 use std::collections::BTreeSet;
 
@@ -14,7 +14,8 @@ pub const MAX_IMAGES: usize = 50;
 pub const MAX_LOCAL_IMAGES: usize = 15;
 pub const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
 pub const MAX_TOTAL_BYTES: usize = 64 * 1024 * 1024;
-const MAX_ABI_BYTES: usize = 16 * 1024 * 1024;
+/// 兼容内联图片直接计入调用消息，因此与插件通道的单条消息上限对齐。
+const MAX_ABI_BYTES: usize = sdk::MAX_MESSAGE;
 const BASE64_CHUNK: usize = 64 * 1024;
 const RESOURCE_CHUNK: usize = 64 * 1024;
 
@@ -79,6 +80,13 @@ fn invalid(message: &str) -> Error {
     Error::http(400, message)
 }
 
+fn inline_too_large() -> Error {
+    invalid(&format!(
+        "DeepSeek 兼容内联图片仍计入 {} MiB 调用消息；大图必须由支持入场资源化的主程序转换，不能直接塞回 base64",
+        MAX_ABI_BYTES / (1024 * 1024)
+    ))
+}
+
 fn mime(value: &str) -> Result<&'static str> {
     match value.to_ascii_lowercase().as_str() {
         "image/png" => Ok("image/png"),
@@ -96,9 +104,7 @@ fn inline<'a>(mime_type: &str, encoded: &'a str) -> Result<ImageInput<'a>> {
         return Err(invalid("DeepSeek 图片内容不能为空"));
     }
     if encoded.len() >= MAX_ABI_BYTES {
-        return Err(invalid(
-            "DeepSeek 兼容内联图片仍计入 16 MiB 调用消息；大图必须由支持入场资源化的主程序转换，不能直接塞回 base64",
-        ));
+        return Err(inline_too_large());
     }
     Ok(ImageInput::Inline {
         mime: mime(mime_type)?,
@@ -390,9 +396,7 @@ pub fn validate_all(inputs: &[ImageInput<'_>]) -> Result<usize> {
         ));
     }
     if encoded_total >= MAX_ABI_BYTES {
-        return Err(invalid(
-            "DeepSeek 兼容内联图片仍计入 16 MiB 调用消息；大图必须由支持入场资源化的主程序转换，不能直接塞回 base64",
-        ));
+        return Err(inline_too_large());
     }
     if total > MAX_TOTAL_BYTES {
         return Err(invalid("DeepSeek 宿主图片累计超过 64 MiB 资源上限"));
