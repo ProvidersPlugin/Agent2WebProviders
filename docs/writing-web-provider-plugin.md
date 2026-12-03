@@ -146,11 +146,17 @@ node wasm/build.mjs deepseek-web
 ## 5. 发布与第三方收录
 
 - **提交到官方仓库**：在 `Agent2WebProviders` 中新建 `wasm/<provider>/` 并提交 PR，真实账号验收前请保持 `"verified": false` 并在说明中注明已测/未测范围。
-- **作为第三方插件发布**：发布 GitHub 正式 Release（上传 `*-wasm32-unknown-unknown.zip`）并给仓库打上 **`agent2api-plugin`** Topic 即可进入社区自动收录；也可直接分享仓库地址供用户直装，或通过 `schemaVersion: 1` 自定义插件源分发。详见 [Agent2API 插件开发总览](https://github.com/aimod-cc/Agent2API/blob/main/docs/plugin-development.md)。
+- **作为第三方插件发布**：发布 GitHub 正式 Release（上传 `*-wasm32-unknown-unknown.zip`）并给仓库打上 **`agent2api-plugin`** Topic 即可进入社区自动收录；也可直接分享仓库地址供用户直装，或通过 `schemaVersion: 2`（向下兼容 `schemaVersion: 1`）自定义插件源分发。详见 [Agent2API 插件开发总览](https://github.com/aimod-cc/Agent2API/blob/main/docs/plugin-development.md)。
 
 ---
 
 ## 6. 协议变更记录
+
+### 2026-12（3.6.2-beta.2 之后）：社区目录与自定义源支持三类插件
+
+- **变更内容**：社区目录（`community-plugins.json`，`schemaVersion: 2`）与自定义插件源同时支持提供商、定时任务和本机采集三类插件；旧客户端 `community-wasm.json` 与 `schemaVersion: 1` 自定义源继续向下兼容提供商。
+- **生效版本**：主程序 `3.6.2-beta.2` 之后的发布版本。
+- **兼容性与迁移**：对现有网页提供商插件完全向后兼容，无需任何改动。
 
 ### 2026-11：单条消息上限由 16 MiB 提到 128 MiB
 

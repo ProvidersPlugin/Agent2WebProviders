@@ -122,11 +122,17 @@ For a standalone third-party repository, depend on `agent2api-wasm-sdk` via Git 
 
 ## 5. Distribution
 
-Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub topic **`agent2api-plugin`** for automatic community catalog discovery, share your repo URL for direct GitHub installation, or publish a `schemaVersion: 1` custom plugin source JSON. See the [Agent2API Plugin Development Overview](https://github.com/aimod-cc/Agent2API/blob/main/docs/plugin-development.md).
+Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub topic **`agent2api-plugin`** for automatic community catalog discovery, share your repo URL for direct GitHub installation, or publish a `schemaVersion: 2` (backward-compatible with `1`) custom plugin source JSON. See the [Agent2API Plugin Development Overview](https://github.com/aimod-cc/Agent2API/blob/main/docs/plugin-development.md).
 
 ---
 
 ## 6. Protocol Change Log
+
+### After `3.6.2-beta.2` — Unified Catalog & `schemaVersion: 2` Across All 3 Plugin Types
+
+- **What changed**: Community auto-discovery (`community-plugins.json`, `schemaVersion: 2`) and custom plugin sources now carry all three categories (`agent`/`web`, `scheduled_task`, `local_collector`), while legacy `community-wasm.json` and `schemaVersion: 1` custom sources remain compatible for providers.
+- **Effective from**: First Agent2API release after `3.6.2-beta.2`.
+- **Compatibility & migration**: 100% backward-compatible for existing Web provider plugins; no changes required.
 
 ### 2026-11 — Single message limit raised from 16 MiB to 128 MiB
 
