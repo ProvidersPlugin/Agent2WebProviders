@@ -3,7 +3,7 @@ use agent2api_wasm_sdk::{self as sdk, json, AccountLock, Error, Result, Value};
 
 pub fn identity(secret: &Value) -> String {
     // 原生访客身份明确为空：不能把轮换的 uid 或 token 变成新的稳定主键。
-    if secret["isGuest"].as_bool().unwrap_or(false) {
+    if cred::is_guest(secret) {
         return String::new();
     }
     let uid = cred::field(secret, &["uid", "userId", "user_id"]);
@@ -161,6 +161,8 @@ pub fn normalize(params: &Value) -> Result<Value> {
     if source != "desktop"
         && (raw.contains("chatglm_token=")
             || raw.contains("chatglm_refresh_token=")
+            || raw.contains("access_token=")
+            || raw.contains("refresh_token=")
             || raw.trim_start().starts_with('{'))
     {
         let parsed = cred::read_text(&raw)?;
@@ -168,9 +170,39 @@ pub fn normalize(params: &Value) -> Result<Value> {
         if cred::refresh(&input).is_empty() {
             input["refreshToken"] = json!(cred::refresh(&parsed));
         }
+        if cred::field(&input, &["deviceId", "device_id"]).is_empty() {
+            let parsed_device = cred::field(&parsed, &["deviceId", "device_id"]);
+            if !parsed_device.is_empty() {
+                input["deviceId"] = json!(parsed_device);
+            }
+        }
+    }
+    let raw_refresh = cred::refresh(&input);
+    if source != "desktop"
+        && (raw_refresh.contains("chatglm_refresh_token=")
+            || raw_refresh.contains("refresh_token=")
+            || raw_refresh.contains("chatglm_token=")
+            || raw_refresh.trim_start().starts_with('{'))
+    {
+        let parsed = cred::read_text(&raw_refresh)?;
+        let extracted = cred::refresh(&parsed);
+        if !extracted.is_empty() {
+            input["refreshToken"] = json!(extracted);
+        }
     }
     let mut access = cred::access_only(&input);
     let mut refresh = cred::refresh(&input);
+    if source != "desktop"
+        && refresh.is_empty()
+        && !access.is_empty()
+        && cred::jwt(&access)
+            .and_then(|claims| claims["type"].as_str().map(str::to_string))
+            .is_some_and(|kind| kind.eq_ignore_ascii_case("refresh"))
+    {
+        refresh = std::mem::take(&mut access);
+        input["accessToken"] = json!("");
+        input["refreshToken"] = json!(&refresh);
+    }
     if !cred::valid_token(&access) || !cred::valid_token(&refresh) {
         return Err(Error::http(400, "智谱令牌过大或格式无效"));
     }
@@ -178,7 +210,18 @@ pub fn normalize(params: &Value) -> Result<Value> {
     if requested_guest && (!access.is_empty() || !refresh.is_empty()) {
         return Err(Error::http(400, "访客添加不接受已有登录令牌"));
     }
-    let device = cred::device(&input)?;
+    // 非访客导入时，若访问令牌已明确为访客态而刷新令牌为正式登录态，
+    // 丢弃残留访客访问令牌，直接用刷新令牌换取正式访问令牌。
+    if !requested_guest
+        && !refresh.is_empty()
+        && cred::jwt_is_guest(&access) == Some(true)
+        && cred::jwt_is_guest(&refresh) != Some(true)
+    {
+        access.clear();
+        input["accessToken"] = json!("");
+    }
+    let mut device = cred::device(&input)?;
+    let mut refreshed_via_token = false;
     if requested_guest {
         let fresh = network::tokens(&device, None)?;
         access = cred::access(&fresh);
@@ -188,22 +231,46 @@ pub fn normalize(params: &Value) -> Result<Value> {
         let fresh = network::tokens(&device, Some(&refresh))?;
         access = cred::access(&fresh);
         refresh = cred::refresh(&fresh);
+        refreshed_via_token = true;
     } else if access.is_empty() {
         return Err(Error::http(400, "请提供智谱访问令牌，或明确选择添加访客"));
     }
-    let user = match network::get(endpoints::USER, &access, &device) {
-        Err(error) if error.status == Some(401) && !refresh.is_empty() => {
+    let mut user = match network::get(endpoints::USER, &access, &device) {
+        Err(error) if error.status == Some(401) && !refresh.is_empty() && !refreshed_via_token => {
             let fresh = network::tokens(&device, Some(&refresh))?;
             access = cred::access(&fresh);
             refresh = cred::refresh(&fresh);
+            refreshed_via_token = true;
             network::get(endpoints::USER, &access, &device)?
         }
         result => result?,
     };
-    let guest = user["is_guest"]
+    let mut guest = user["is_guest"]
         .as_bool()
-        .or_else(|| cred::jwt(&access).and_then(|value| value["is_guest"].as_bool()))
+        .or_else(|| cred::jwt_is_guest(&access))
         .unwrap_or(requested_guest);
+    // 若访问令牌未在 JWT 中声明访客标记，但上游确认为访客且同时带有非访客刷新令牌，
+    // 用刷新令牌换取一次正式会话再重新核验身份。
+    if !requested_guest
+        && guest
+        && !refresh.is_empty()
+        && !refreshed_via_token
+        && cred::jwt_is_guest(&refresh) != Some(true)
+    {
+        if cred::field(&input, &["deviceId", "device_id"]).is_empty() {
+            if let Ok(refresh_device) = cred::device(&json!({ "refreshToken": &refresh })) {
+                device = refresh_device;
+            }
+        }
+        let fresh = network::tokens(&device, Some(&refresh))?;
+        access = cred::access(&fresh);
+        refresh = cred::refresh(&fresh);
+        user = network::get(endpoints::USER, &access, &device)?;
+        guest = user["is_guest"]
+            .as_bool()
+            .or_else(|| cred::jwt_is_guest(&access))
+            .unwrap_or(false);
+    }
     if !user.is_object() {
         return Err(Error::http(502, "智谱没有返回有效用户信息，未保存账号"));
     }
@@ -213,6 +280,13 @@ pub fn normalize(params: &Value) -> Result<Value> {
             Error::http(502, "智谱未确认本次桌面凭据属于有效登录账号，未保存")
                 .with_code("chatglm_desktop_identity_unconfirmed"),
         );
+    }
+    if !requested_guest && guest {
+        return Err(Error::http(
+            400,
+            "该凭证对应的是智谱清言访客账号（没有积分和签到功能），未保存为登录账号。请先在 chatglm.cn 官网完成登录后再重新复制 chatglm_token 或 Cookie；如需添加访客账号，请切换到「添加访客」入口",
+        )
+        .with_code("chatglm_guest_credential_rejected"));
     }
     let nickname = errors::text(&user, &["nickname"]);
     let mut secret =
