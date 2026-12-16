@@ -128,6 +128,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 
 ## 6. Protocol Change Log
 
+### After `3.6.11` — Static Outbound Keyword Replacement Rules in `wasm.json` (`sanitize_rules`)
+
+- **What changed**: Added optional static `sanitize_rules` array in `wasm.json` (no extra `requires` needed; up to 32 rules per plugin, `pattern` / `replacement` up to 1024 chars each, supporting `literal` / `regex`, regex-deletion `repeat`, and `roles` scoping). Rules apply strictly to the declaring plugin's own provider only (under the global Keyword Replacement switch); users can inspect, toggle, edit, delete, or restore defaults per plugin in **Settings → Security → Keyword Replacement**, with overrides persisted across upgrades and cleaned up on uninstall.
+- **Effective from**: First Agent2API host release after `3.6.11` (built-in Skill `1.0.10`).
+- **Compatibility & migration**: 100% backward-compatible for existing Web provider plugins. Plugins declaring `sanitize_rules` require upgrading the Agent2API host (`<= 3.6.11` rejects unknown manifest fields).
+
 ### After `3.6.8` — Flexible Generic Web Auth Callbacks (`managed_login.custom_loopback_profiles` & `login.callback.v1`)
 
 - **What changed**: Expanded `wasm.json` `managed_login.custom_loopback_profiles` (up to 8 profiles) with `callback_method: "get" | "post_form"` (CORS-pinned POST form + preflight limited to declared `authorization_origins`), optional stateless mode (`require_state: false`, requiring ephemeral `ports: [0]`), custom `state_param`/`code_param`/`redirect_param`/`redirect_in_query`, chained multi-stage callbacks (up to 6 step transitions per flow), and dual-channel `allow_poll_completion: true`. Also added path-bound `GET /api/session/login/wasm-callback/{flow}` plus `callback_url_with_flow` and `callback_origin` injection for `login.callback.v1`, and added `publish_browser_with_options`, `CallbackInput`, and `take_callback_input` in `agent2api-wasm-sdk`.
