@@ -95,7 +95,7 @@ wasm/<provider>/
 
 > **注意**：`origins` 仅允许列出目标网站的精确 HTTPS 源或受控单级子域通配来源（`https://*.<注册域名>`）；需要公网抓图时通过 `resources.fetch-public.v1` 由宿主安全代拉，绝不要向 `origins` 添加无关域名。
 
-> **体积与资源上限**：网页提供商与主程序之间的单条消息上限为 **128 MiB**，单次调用的资源池为 **128 MiB**；`memory_mib` 范围为 8–256（主程序运行期兜底：普通调用保底 128、对话调用保底 256，并按入站消息体积放大，封顶 1 GiB）。用旧版 SDK 构建、未上报上限的插件仍按 16 MiB 运行。入站大图请交给 `resources.inbound-images.v1` 资源化入场，其余 JSON 仍计入单条消息上限。
+> **体积与资源上限**：网页提供商与主程序之间的单条消息上限为 **128 MiB**，单次调用的资源池为 **128 MiB**；自 `3.7.4` 之后起，`protocol.request` 请求协议转换同步对齐当前插件的单条消息上限（超限返回 HTTP 413，流式 `protocol.push` 单片输出仍保留 4 MiB）；`memory_mib` 范围为 8–256（主程序运行期兜底：普通调用保底 128、对话调用保底 256，并按入站消息体积放大，封顶 1 GiB）。用旧版 SDK 构建、未上报上限的插件仍按 16 MiB 运行。入站大图请交给 `resources.inbound-images.v1` 资源化入场，其余 JSON 仍计入单条消息上限。
 
 ---
 
@@ -151,6 +151,12 @@ node wasm/build.mjs deepseek-web
 ---
 
 ## 6. 协议变更记录
+
+### 2026-12（3.7.4 之后）：`protocol.request` 协议转换上限对齐插件消息通道（128 MiB / 旧插件 16 MiB）并改为 413 明确报错
+
+- **变更内容**：主程序将 `protocol.convert.v1` 中 `protocol.request` 的请求与结果大小上限由 4 MiB 放宽为对齐当前插件的单条消息上限（新版 SDK 插件 **128 MiB**、旧版 SDK 插件 **16 MiB**，预留 11 字节回包信封；握手契约新增 `limits.protocolRequestBytes`），流式响应分片输出（`protocol.push`）仍保持 4 MiB 护栏。超限时改用 `plugin_request_too_large`（HTTP **413**、不可重试 `BadRequest`）并给出清晰提示，不再返回 503 诱发客户端反复重试；同时完善 `plugin_resource_limit` 的宿主文案透传与兜底日志保留。
+- **生效版本**：主程序 `3.7.4` 之后的发布版本及内置 Skill（`1.0.12`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**，无需修改或重新打包；升级主程序后自动受益。
 
 ### 2026-12（3.6.11 之后）：`wasm.json` 新增静态关键词替换规则声明（`sanitize_rules`）
 

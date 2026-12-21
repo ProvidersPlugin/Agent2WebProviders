@@ -93,7 +93,7 @@ wasm/<provider>/
 }
 ```
 
-> **Size & resource limits**: A single message between the host and a web provider plugin is capped at **128 MiB**, and the per-call resource pool at **128 MiB**. `memory_mib` ranges from 8 to 256 (the host floors ordinary calls at 128 and chat calls at 256, then scales with the inbound message up to 1 GiB). Plugins built with an older SDK that does not report the limit keep running at 16 MiB. Hand large inbound images to `resources.inbound-images.v1`; the remaining JSON still counts toward the single message cap.
+> **Size & resource limits**: A single message between the host and a web provider plugin is capped at **128 MiB**, and the per-call resource pool at **128 MiB**. After `3.7.4`, `protocol.request` aligns with the plugin's active single-message limit (returning HTTP 413 when exceeded; streaming `protocol.push` keeps its 4 MiB per-chunk cap). `memory_mib` ranges from 8 to 256 (the host floors ordinary calls at 128 and chat calls at 256, then scales with the inbound message up to 1 GiB). Plugins built with an older SDK that does not report the limit keep running at 16 MiB. Hand large inbound images to `resources.inbound-images.v1`; the remaining JSON still counts toward the single message cap.
 
 ---
 
@@ -127,6 +127,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 ---
 
 ## 6. Protocol Change Log
+
+### After `3.7.4` — `protocol.request` Limit Aligned with Channel Message Cap & Clear 413 / Resource Limit Diagnostics
+
+- **What changed**: Raised the host `protocol.request` input/output JSON limit under `protocol.convert.v1` from 4 MiB to align with the plugin's active single-message cap (**128 MiB** for current SDK builds, **16 MiB** for legacy SDK builds, reserving the 11-byte reply envelope; `init` contract adds `limits.protocolRequestBytes`), while keeping streaming `protocol.push` at 4 MiB per chunk. Oversized `protocol.request` payloads now return `plugin_request_too_large` (HTTP **413** / non-retryable `BadRequest`) with clear size guidance instead of 503, and host `plugin_resource_limit` messages plus fallback diagnostics are preserved rather than swallowed.
+- **Effective from**: First Agent2API host release after `3.7.4` (built-in Skill `1.0.12`).
+- **Compatibility & migration**: 100% backward-compatible for all existing Web provider plugins with no code or rebuild changes required; upgrading the host unlocks the higher cap automatically.
 
 ### After `3.6.11` — Static Outbound Keyword Replacement Rules in `wasm.json` (`sanitize_rules`)
 
