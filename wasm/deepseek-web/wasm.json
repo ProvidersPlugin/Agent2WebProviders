@@ -5,8 +5,22 @@
     "http.v1", "http.timeout.v1", "accounts.cas.v1", "accounts.identity.v1", "clock.v1", "random.v1",
     "locks.v1", "catalog.v1", "catalog.accounts.v1", "chat.stream.v1", "login.forms.v1",
     "login.interaction.v1", "errors.v1", "state.v1", "resources.v1", "resources.fetch-public.v1",
-    "resources.inbound-images.v1", "crypto.deepseek-pow.v1"
+    "resources.inbound-images.v1", "crypto.pow.v1", "login.webview-capture.v1"
   ],
+  "webview_capture": {
+    "version": 1,
+    "rules": [{
+      "method": 1,
+      "target_origins": ["https://chat.deepseek.com"],
+      "allowed_hosts": ["accounts.google.com", "appleid.apple.com"],
+      "cookie_domains": ["deepseek.com", "chat.deepseek.com"],
+      "local_storage_keys": ["userToken"],
+      "required_storage_keys": ["userToken"],
+      "include_user_agent": true,
+      "stable_ms": 4000,
+      "allow_https_popups": true
+    }]
+  },
   "origins": ["https://chat.deepseek.com"],
   "memory_mib": 128,
   "concurrency": 4

@@ -183,6 +183,28 @@ pub fn cancel(params: &Value) -> Result<Value> {
     Ok(Value::Null)
 }
 
+fn parse_user_token(raw: &str) -> Result<String> {
+    let parsed = serde_json::from_str::<Value>(raw).ok();
+    let candidate = match &parsed {
+        Some(Value::String(s)) => s.as_str(),
+        Some(Value::Object(map)) => map
+            .get("value")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Error::http(400, "DeepSeek 登录回调中的 userToken 格式无效"))?,
+        Some(_) => return Err(Error::http(400, "DeepSeek 登录回调中的 userToken 格式无效")),
+        None => raw,
+    };
+    let token = candidate.trim();
+    if token.is_empty()
+        || matches!(token, "null" | "undefined")
+        || token.len() > 16_384
+        || token.contains(['\r', '\n'])
+    {
+        return Err(Error::http(400, "DeepSeek 登录回调缺少有效令牌"));
+    }
+    Ok(token.to_string())
+}
+
 pub fn callback(params: &Value) -> Result<Value> {
     let before = active(params)?;
     if before.value["phase"] != "waiting" {
@@ -192,16 +214,34 @@ pub fn callback(params: &Value) -> Result<Value> {
         .as_str()
         .filter(|code| code.len() <= 64 * 1024)
         .ok_or_else(|| Error::http(400, "DeepSeek 登录回调缺失或过大"))?;
-    let payload: Value = serde_json::from_str(code)
+    let raw_payload: Value = serde_json::from_str(code)
         .map_err(|_| Error::http(400, "DeepSeek 登录回调不是有效的凭证对象"))?;
-    let fields = payload
-        .as_object()
-        .ok_or_else(|| Error::http(400, "DeepSeek 登录回调必须是凭证对象"))?;
-    if fields.iter().any(|(key, value)| {
-        !matches!(key.as_str(), "accessToken" | "cookie" | "userAgent") || !value.is_string()
-    }) {
-        return Err(Error::http(400, "DeepSeek 登录回调包含无效字段"));
-    }
+    let payload = if let Some(cap) = sdk::webview_capture::try_parse(&raw_payload) {
+        if cap.origin != BASE {
+            return Err(Error::http(400, "DeepSeek 登录回调来源不匹配"));
+        }
+        let raw_token = cap
+            .local_storage
+            .get("userToken")
+            .ok_or_else(|| Error::http(400, "DeepSeek 登录回调缺少 userToken"))?;
+        let token = parse_user_token(raw_token)?;
+        let user_agent = cap
+            .user_agent
+            .filter(|ua| !ua.is_empty() && ua.len() <= 2048)
+            .ok_or_else(|| Error::http(400, "DeepSeek 登录回调缺少有效浏览器标识"))?;
+        let cookie = sdk::webview_capture::cookie_header(&cap.cookies);
+        json!({ "accessToken": token, "cookie": cookie, "userAgent": user_agent })
+    } else {
+        let fields = raw_payload
+            .as_object()
+            .ok_or_else(|| Error::http(400, "DeepSeek 登录回调必须是凭证对象"))?;
+        if fields.iter().any(|(key, value)| {
+            !matches!(key.as_str(), "accessToken" | "cookie" | "userAgent") || !value.is_string()
+        }) {
+            return Err(Error::http(400, "DeepSeek 登录回调包含无效字段"));
+        }
+        raw_payload
+    };
     let attempt = util::id("capture")?;
     let mut working = before.value.clone();
     working["phase"] = json!("processing");

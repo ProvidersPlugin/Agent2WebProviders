@@ -152,6 +152,24 @@ node wasm/build.mjs deepseek-web
 
 ## 6. 协议变更记录
 
+### 2026-12（3.7.5 之后）：提供商插件支持可选账号型批量网页抓取（`web-search.capabilities` / `web-fetch.fetch`）
+
+- **变更内容**：主程序扩展 `admin.action` `"web-search.capabilities"`（`version: 1`），新增可选 `"fetch": true` 与 `"max_fetch_urls"`（`1..=10`，默认 `10`），与 `"search": true` 解耦（网页提供商可仅支持搜索、仅支持抓取或同时支持两者，无需新增 `requires`），并新增 `admin.action` `"web-fetch.fetch"`（入参 `{ "urls", "timeout_seconds" }`，返回 `{ "pages", "errors"? }`）。宿主按 `max_fetch_urls` 对同一绑定账号分批串行抓取、在 Skill / REST（`/api/web-search/fetch`）/ MCP 三通道统一执行网关 Key 权限校验，并支持后台抓取连通测试。
+- **生效版本**：主程序 `3.7.5` 之后的发布版本及内置 Skill（`1.0.14`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**（`protocol: 1`、`abi: 1` 与 `requires` 不变）；声明 `fetch: true` 的新版网页插件在 `<= 3.7.5` 旧主程序上不会被识别为抓取来源，需先升级主程序。
+
+### 2026-12（3.7.5 之后）：新增四项通用去耦合宿主能力（`crypto.pow.v1`、`login.webview-capture.v1`、`desktop.credentials.declarative.v1` 及放宽 `custom_loopback_profiles`）
+
+- **变更内容**：主程序新增通用受控 PoW 计算服务 `crypto.pow.v1`（`crypto.pow.solve`，支持 `cap_sha256`、`sha256_prefix`、`keccak256_match`/`deepseek_hash_v1`，旧 `crypto.deepseek-pow.v1` 与 `crypto.monkeycode-cap.v1` 底层复用）；放宽 `managed_login.custom_loopback_profiles`（仅精确拦截 6 个内置旧版 profile ID 冲突，端口上限 16、授权来源上限 48）；新增声明式桌面端内置浏览器抓登录 `login.webview-capture.v1`（`wasm.json` `webview_capture`，无自定义脚本，强制同站 Cookie 与精确 `target_origins`/`local_storage_keys` 白名单及全部必填完成条件、`stable_ms` ≤ 10 秒）；新增声明式本机只读凭据源 `desktop.credentials.declarative.v1`（`wasm.json` `desktop_credentials`，支持 `json_file`、只读 `sqlite` 与 `keyring` 及 `remote_snapshot: true`）。
+- **生效版本**：主程序 `3.7.5` 之后的发布版本及内置 Skill（`1.0.13`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**（`protocol: 1`、`abi: 1` 与旧能力全部保留）；使用新能力或放宽后回环上限的新版网页插件需先将主程序升级至 `3.7.5` 之后版本。
+
+### 2026-12（3.7.5 之后）：`provider.info` 新增统一账户错误语义声明（`error_semantics`）、动态登录声明与运行时图标自动加载
+
+- **变更内容**：主程序在凭证维护、余额查询、账号预热与对话转发中改为按统一标准语义判定，网页提供商插件可在 `provider.info` 中新增可选顶层数组 `error_semantics`（`[{ "semantic": "<标准语义>", "codes": ["..."] }]`，最多 32 条、每条最多 64 个码），支持 `relogin_required`、`refresh_unconfirmed`、`verification_required`、`service_restricted`、`account_ineligible`、`quota_exhausted`、`no_usage_retry` 共 7 个标准语义（`agent2api-wasm-sdk::error_rules` 提供 `SEMANTIC_*` 常量与 `semantic` / `attach_semantics` 辅助函数）。同步在桌面端 `login.start` 响应中开放可选 `callbackUrls` / `callbacks` 与 `login_ui` 行为开关（`allowHttpsPopups`、`directLoopbackCallback`、`socialRestore`），并让 `/plugins/runtime/providers/<id>.(png|svg|webp|jpg)` 优先动态读取已安装插件包自带图标。
+- **生效版本**：主程序 `3.7.5` 之后的发布版本及更新后的 `agent2api-wasm-sdk`。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**（`protocol: 1`、`abi: 1` 不变，新字段均为可选）；通过 `provider.info` 声明 `error_semantics` 对 `<= 3.7.5` 旧主程序完全兼容（自动忽略），跨版本分发请勿在运行期错误对象中直接序列化 `account_semantic`。
+
 ### 2026-12（3.7.4 之后）：`protocol.request` 协议转换上限对齐插件消息通道（128 MiB / 旧插件 16 MiB）并改为 413 明确报错
 
 - **变更内容**：主程序将 `protocol.convert.v1` 中 `protocol.request` 的请求与结果大小上限由 4 MiB 放宽为对齐当前插件的单条消息上限（新版 SDK 插件 **128 MiB**、旧版 SDK 插件 **16 MiB**，预留 11 字节回包信封；握手契约新增 `limits.protocolRequestBytes`），流式响应分片输出（`protocol.push`）仍保持 4 MiB 护栏。超限时改用 `plugin_request_too_large`（HTTP **413**、不可重试 `BadRequest`）并给出清晰提示，不再返回 503 诱发客户端反复重试；同时完善 `plugin_resource_limit` 的宿主文案透传与兜底日志保留。

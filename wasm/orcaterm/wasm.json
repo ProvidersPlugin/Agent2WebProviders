@@ -4,8 +4,32 @@
   "requires": [
     "http.v1", "http.timeout.v1", "accounts.cas.v1", "accounts.identity.v1", "locks.v1",
     "clock.v1", "random.v1", "state.v1", "catalog.v1", "catalog.accounts.v1", "chat.stream.v1", "errors.v1",
-    "resources.v1", "resources.fetch-public.v1", "login.forms.v1", "native.helpers.v1", "desktop.credentials.v1"
+    "resources.v1", "resources.fetch-public.v1", "login.forms.v1", "desktop.credentials.declarative.v1"
   ],
+  "desktop_credentials": {
+    "version": 1,
+    "remote_snapshot": false,
+    "sources": [
+      {
+        "id": "orcaterm-win-mac",
+        "platforms": ["windows", "macos"],
+        "storage": {
+          "kind": "json_file",
+          "location": { "root": "app_data", "path": "com.orcaterm-desktop.app/data.bin" },
+          "fields": ["oauth_access_token", "oauth_expires_at", "auth_identity"]
+        }
+      },
+      {
+        "id": "orcaterm-linux",
+        "platforms": ["linux"],
+        "storage": {
+          "kind": "json_file",
+          "location": { "root": "xdg_data_home", "path": "com.orcaterm-desktop.app/data.bin" },
+          "fields": ["oauth_access_token", "oauth_expires_at", "auth_identity"]
+        }
+      }
+    ]
+  },
   "origins": [
     "https://api.orcaterm.cloud.tencent.com",
     "https://lightai.cloud.tencent.com",
@@ -13,7 +37,6 @@
     "https://api.orcaterm.com",
     "https://dnspod.cloud.tencent.com"
   ],
-  "helpers": ["desktop.credentials.orcaterm.v1"],
   "memory_mib": 128,
   "concurrency": 8
 }

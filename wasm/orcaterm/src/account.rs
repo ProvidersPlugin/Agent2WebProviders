@@ -5,7 +5,7 @@ use base64::Engine;
 
 use super::{
     credentials::{self, Credentials, MAX_IMPORT_BYTES},
-    errors, upstream, DESKTOP_HELPER,
+    errors, upstream,
 };
 
 pub fn snapshot() -> Result<Credentials> {
@@ -149,7 +149,7 @@ pub fn normalize(params: &Value) -> Result<Value> {
                 ));
             }
             // 本机只读通道仅在此次明确导入的宿主作用域内可用。
-            let result = sdk::native_call(DESKTOP_HELPER, "read", json!({}))?;
+            let result = sdk::desktop_credentials::read(None)?;
             let raw = result["content"]
                 .as_str()
                 .filter(|raw| !raw.is_empty())
