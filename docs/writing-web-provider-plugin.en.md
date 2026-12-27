@@ -128,6 +128,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 
 ## 6. Protocol Change Log
 
+### `3.7.7` / Later Releases — Optional `min_app_version` / `minAppVersion` in `pack.json` & Release-Level Compatibility Metadata
+
+- **What changed**: Added optional `min_app_version` / `minAppVersion` (valid semver string) in `pack.json`, alongside release-level `abi`, `requires`, and `minAppVersion` in admin feeds, website `/api/plugins/catalog`, and `community-plugins.json` (taking the semver max of explicit and feature-derived minimums) for pre-download compatibility gating and auto-update skipping; release batch scripts validate semver syntax. **Never add unsupported top-level fields to `wasm.json`** (older hosts reject unknown top-level keys during strict manifest validation).
+- **Effective from**: Client pre-download gating and auto-update skipping take effect in Agent2API `3.7.7` and later releases (admin catalog feeds support it immediately).
+- **Compatibility & migration**: 100% backward-compatible with existing Web provider plugins (all new fields are optional; existing plugins need no changes and older clients ignore new catalog fields).
+
 ### After `3.7.5` — Optional Account-Based Web Fetch (`web-search.capabilities` / `web-fetch.fetch`)
 
 - **What changed**: Extended `admin.action` `"web-search.capabilities"` (`version: 1`) with optional `"fetch": true` and `"max_fetch_urls"` (`1..=10`, default `10`), decoupled from `"search": true` so Web provider plugins can support search-only, fetch-only, or both without new `requires` flags, and added `admin.action` `"web-fetch.fetch"` (`{ "urls", "timeout_seconds" }` → `{ "pages", "errors"? }`). The host chunks batches serially per bound account by `max_fetch_urls`, enforces `KeyScope` provider allowlists across Skill / REST (`/api/web-search/fetch`) / MCP, and supports fetch connection tests (`operation: "fetch"`).

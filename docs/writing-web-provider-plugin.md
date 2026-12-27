@@ -158,6 +158,12 @@ node wasm/build.mjs deepseek-web
 - **生效版本**：主程序 `3.7.5` 之后的发布版本及内置 Skill（`1.0.14`）。
 - **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**（`protocol: 1`、`abi: 1` 与 `requires` 不变）；声明 `fetch: true` 的新版网页插件在 `<= 3.7.5` 旧主程序上不会被识别为抓取来源，需先升级主程序。
 
+### 2026-12（3.7.7 / 后续版本）：`pack.json` 支持可选 `min_app_version` / `minAppVersion` 与分发目录版本级兼容元数据
+
+- **变更内容**：`pack.json` 新增可选字段 `min_app_version` / `minAppVersion`（合法 semver 字符串），管理后台、官网 `/api/plugins/catalog` 及社区目录（`community-plugins.json`）同步在版本级输出 `abi`、`requires`、`minAppVersion`（与特征推导值取 semver 最大值），供客户端在下载前做兼容拦截与跳过自动更新；构建仓库脚本同步校验该字段格式。**严禁在 `wasm.json` 中新增未支持的顶层字段**（否则旧主程序会因严格校验报「Wasm 权限清单格式无效」）。
+- **生效版本**：主程序 `3.7.7` 及后续版本生效客户端预检拦截与跳过自动更新（管理后台目录即刻兼容）。
+- **兼容性与迁移**：对既有网页提供商插件 **100% 向后兼容**（所有新增字段均为可选，旧插件无需修改，旧客户端忽略目录新字段）。
+
 ### 2026-12（3.7.5 之后）：新增四项通用去耦合宿主能力（`crypto.pow.v1`、`login.webview-capture.v1`、`desktop.credentials.declarative.v1` 及放宽 `custom_loopback_profiles`）
 
 - **变更内容**：主程序新增通用受控 PoW 计算服务 `crypto.pow.v1`（`crypto.pow.solve`，支持 `cap_sha256`、`sha256_prefix`、`keccak256_match`/`deepseek_hash_v1`，旧 `crypto.deepseek-pow.v1` 与 `crypto.monkeycode-cap.v1` 底层复用）；放宽 `managed_login.custom_loopback_profiles`（仅精确拦截 6 个内置旧版 profile ID 冲突，端口上限 16、授权来源上限 48）；新增声明式桌面端内置浏览器抓登录 `login.webview-capture.v1`（`wasm.json` `webview_capture`，无自定义脚本，强制同站 Cookie 与精确 `target_origins`/`local_storage_keys` 白名单及全部必填完成条件、`stable_ms` ≤ 10 秒）；新增声明式本机只读凭据源 `desktop.credentials.declarative.v1`（`wasm.json` `desktop_credentials`，支持 `json_file`、只读 `sqlite` 与 `keyring` 及 `remote_snapshot: true`）。
