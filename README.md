@@ -3,7 +3,7 @@
 **English** · [简体中文](README.zh-CN.md) · [Writing a Web Provider Plugin](./docs/writing-web-provider-plugin.en.md)
 
 > [!NOTE]
-> Issues are disabled and pull requests are restricted to collaborators in this repository. Please submit bug reports, plugin issues, and feature requests in the main repository: [aimod-cc/Agent2API Issues](https://github.com/aimod-cc/Agent2API/issues).
+> Issues are disabled in this repository — please submit all bug reports, plugin issues, and feature discussions in the main repository: [aimod-cc/Agent2API Issues](https://github.com/aimod-cc/Agent2API/issues). Pull requests are welcome; before opening a PR, please read the [PR Guide](./.agents/skills/pr-guide/SKILL.md) (target `beta`).
 
 **Web Providers** (网页提供商) is the official web-provider plugin for [Agent2API](https://github.com/aimod-cc/Agent2API).
 It connects Zhipu Qingyan, DeepSeek Web, Tabbit and OrcaTerm accounts to the gateway's unified model API.
