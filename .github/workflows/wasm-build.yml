@@ -16,9 +16,9 @@ on:
         required: true
         type: string
       sdk_ref:
-        description: 'Agent2Providers SDK 引用；留空默认取 beta 分支'
+        description: 'Agent2Providers SDK 引用；留空默认取 main 分支'
         required: false
-        default: beta
+        default: main
         type: string
 
 permissions:
@@ -78,7 +78,7 @@ jobs:
           if manifest['version'] != os.environ['VERSION'] or package['version'] != manifest['version']:
               raise ValueError('源码 tag、pack.json 和 Cargo.toml 的版本号必须一致')
           revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-          sdk_ref = (os.environ.get('SDK_INPUT') or '').strip() or 'beta'
+          sdk_ref = (os.environ.get('SDK_INPUT') or '').strip() or 'main'
           lines = subprocess.check_output(
               ['git', 'ls-remote', 'https://github.com/ProvidersPlugin/Agent2Providers',
                f'refs/tags/{sdk_ref}', f'refs/tags/{sdk_ref}^{{}}', f'refs/heads/{sdk_ref}'],

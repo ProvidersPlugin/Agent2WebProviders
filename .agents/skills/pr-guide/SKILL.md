@@ -25,8 +25,8 @@ description: Agent2WebProviders（ProvidersPlugin/Agent2WebProviders）官方网
 
 ## 2. 分支与版本号红线
 
-1. **目标分支（base）一律选 `beta`**：
-   - 所有 PR 必须基于最新 `beta` 切出并将 base 设为 **`beta`**，禁止向 `main` 提交 PR。
+1. **目标分支（base）一律选 `main`**：
+   - 本仓库采用单主干模式（`beta` 分支已停用），所有 PR 必须基于最新 `main` 切出并将 base 设为 **`main`**。
 2. **禁止擅自修改版本号与发版文件**：
    - PR 中不得修改 `wasm/<id>/pack.json`、`wasm/<id>/Cargo.toml`、根目录 `pack.json` 或 `wasm/Cargo.toml` 的版本号，不得修改发布工作流或提交 `dist/` 构建产物。
 
@@ -71,7 +71,7 @@ description: Agent2WebProviders（ProvidersPlugin/Agent2WebProviders）官方网
 
 ## 6. 提交前最终核对清单
 
-- [ ] PR 目标分支（base）为 `beta`（非 `main`）
+- [ ] PR 目标分支（base）为 `main`
 - [ ] 新增插件或契约调整已提前在主程序 Issues 确认
 - [ ] 只修改了目标插件，未顺手改动无关插件，且未擅自改版本号
 - [ ] 严守网页插件安全边界，未泄露 Cookie/Token，未提交 `dist/` 产物
