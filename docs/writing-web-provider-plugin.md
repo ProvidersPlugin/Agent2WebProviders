@@ -152,6 +152,12 @@ node wasm/build.mjs deepseek-web
 
 ## 6. 协议变更记录
 
+### 2026-12（3.7.8 之后）：`verification.claim.v1` 签到/领取人机验证扩展至全部 10 款跨端内置引擎
+
+- **变更内容**：主程序将 `verification.claim.v1`（宿主租约校验与三端交互弹窗）从仅支持阿里云 V2/V3 扩展至全部 **10 款跨端内置人机验证引擎**：`aliyun`、`tcaptcha`、`geetest4`、`alicom4`、`geetest`、`yidun`、`dingxiang`、`turnstile`、`recaptcha`、`hcaptcha`（无需新增 `requires`）。`request.config` 的 `skipModelRequest` 改为可选布尔值，各引擎字段对齐 `login.captcha.*.v1`；`claim.verification.complete` 的 `param` 在阿里云保持原字符串，其余 9 款引擎为紧凑 JSON 字符串；三端界面复用 `/api/plugin-captcha/frame/{engine}` 与沙箱弹窗（与定时任务验证共享互斥锁），并在非阿里云回执被接收后自动延展短唤醒窗口以支持动态重发挑战。
+- **生效版本**：主程序 `3.7.8` 之后的发布版本及内置 Skill（`1.0.17`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**；在 `verification.claim.v1` 中使用非阿里云引擎的插件需在 `pack.json` 标注 `min_app_version` 并先将主程序升级至 `3.7.8` 之后版本。
+
 ### 2026-12（3.7.7 之后）：新增 7 款高频跨端人机验证引擎与受控宿主承载页
 
 - **变更内容**：主程序新增 `login.captcha.tcaptcha.v1`（腾讯验证码 2.0 国内/国际版）、`login.captcha.geetest4.v1`（极验四代）、`login.captcha.yidun.v1`（网易易盾）、`login.captcha.dingxiang.v1`（顶象）、`login.captcha.turnstile.v1`（Cloudflare Turnstile）、`login.captcha.recaptcha.v1`（Google reCAPTCHA v2）与 `login.captcha.hcaptcha.v1`（hCaptcha）共 7 项通用登录/短信人机验证能力（连同既有阿里云、极验三代、阿里号码认证共 10 款），放宽全部非阿里云 `login.captcha.*.v1` 为搭配 `login.interaction.v1` 或 `login.sms.v1` 任一即可，并为 6 款校验来源域名的引擎提供受控宿主静态承载页（`/api/plugin-captcha/frame/{engine}`，禁用 `connect-src 'self'`，`MessageChannel` 独占握手）；强绑官网域名的站点可继续以桌面端 `login.webview-capture.v1` 兜底。

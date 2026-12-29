@@ -128,6 +128,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 
 ## 6. Protocol Change Log
 
+### After `3.7.8` — Multi-Engine Check-In / Claim CAPTCHA (`verification.claim.v1`)
+
+- **What changed**: Expanded `verification.claim.v1` lease validation and desktop/web/mobile check-in verification dialogs from Aliyun V2/V3 only to all **10 built-in cross-platform CAPTCHA engines**: `aliyun`, `tcaptcha`, `geetest4`, `alicom4`, `geetest`, `yidun`, `dingxiang`, `turnstile`, `recaptcha`, and `hcaptcha` (no new `requires` flags). Made `skipModelRequest` optional in `request.config`, aligned engine fields with `login.captcha.*.v1`, kept `aliyun` `param` opaque while encoding the other 9 engines as compact JSON strings, reused `/api/plugin-captcha/frame/{engine}` and `srcDoc` dialogs with shared busy-locking against task CAPTCHAs, and extended a short wake window after accepted non-Aliyun submissions for dynamic re-challenges on fresh leases.
+- **Effective from**: First Agent2API host release after `3.7.8` (built-in Skill `1.0.17`).
+- **Compatibility & migration**: 100% backward-compatible for all existing Web provider plugins. Web plugins using non-Aliyun engines in `verification.claim.v1` require upgrading the Agent2API host past `3.7.8` (declare `min_app_version` in `pack.json`).
+
 ### After `3.7.7` — 7 New Built-In Cross-Platform CAPTCHA Engines & Host-Served Isolated Frames
 
 - **What changed**: Added 7 new login & SMS CAPTCHA capabilities (`login.captcha.tcaptcha.v1`, `login.captcha.geetest4.v1`, `login.captcha.yidun.v1`, `login.captcha.dingxiang.v1`, `login.captcha.turnstile.v1`, `login.captcha.recaptcha.v1`, and `login.captcha.hcaptcha.v1` — 10 engines total alongside Aliyun V2/V3, Geetest v3, and Alicom4), relaxed all non-Aliyun `login.captcha.*.v1` capabilities to accept either `login.interaction.v1` or `login.sms.v1`, and added host-served isolated pages (`/api/plugin-captcha/frame/{engine}`, zero `'self'` `connect-src`, `MessageChannel` handshake) for origin-sensitive widgets; sites strictly pinned to their own hostname can still use desktop `login.webview-capture.v1`.
