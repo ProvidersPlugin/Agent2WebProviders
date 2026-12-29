@@ -2,6 +2,9 @@
 
 [English](README.md) · **简体中文** · [开发网页提供商插件](./docs/writing-web-provider-plugin.md)
 
+> [!NOTE]
+> 本仓库已关闭 Issues 且仅限协作者提交 PR。所有 Bug 反馈、插件异常与功能建议请统一前往主程序仓库提交：[aimod-cc/Agent2API Issues](https://github.com/aimod-cc/Agent2API/issues)。
+
 **网页提供商**是 [Agent2API](https://github.com/aimod-cc/Agent2API) 的官方网页提供商插件。
 它将智谱清言、DeepSeek 网页、Tabbit 与 OrcaTerm 账号接入网关的统一模型接口。
 网关以独立进程运行插件，统一管理账号、路由与请求报表。
