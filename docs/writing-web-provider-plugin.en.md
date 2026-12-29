@@ -99,7 +99,7 @@ wasm/<provider>/
 
 ## 3. Web Provider Rules
 
-- **Session & credentials**: Declare login fields via `login.forms.v1` (or interactive QR / Aliyun V2/V3 / Geetest / Alicom4 CAPTCHA via `login.interaction.v1`, `login.sms.v1`, `login.captcha.*`, `verification.claim.v1`, and `verification.account.v1`). Reject paid API keys if incompatible. Do not bypass anti-bot/CAPTCHA checks. Set `supports_refresh: false` when no genuine refresh endpoint exists.
+- **Session & credentials**: Declare login fields via `login.forms.v1` (or interactive QR and 10 built-in CAPTCHA engines — Aliyun V2/V3, Geetest v3/v4, Alicom4, Tencent TCaptcha, NetEase YiDun, DingXiang, Cloudflare Turnstile, Google reCAPTCHA v2, and hCaptcha — via `login.interaction.v1`, `login.sms.v1`, `login.captcha.*`, `verification.claim.v1`, and `verification.account.v1`). Reject paid API keys if incompatible. Do not bypass anti-bot/CAPTCHA checks. Set `supports_refresh: false` when no genuine refresh endpoint exists.
 - **Gateway tool emulation**: Declare per-model text-tool emulation metadata and prompt budgets. When emulation is disabled or unsupported by an older gateway, explicitly reject tool calls/histories instead of silently dropping them.
 - **Safe image handling**: Use `resources.inbound-images.v1` and `resources.fetch-public.v1` so large images bypass WASM linear memory and external fetches never carry account cookies or touch private IPs.
 
@@ -127,6 +127,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 ---
 
 ## 6. Protocol Change Log
+
+### After `3.7.7` — 7 New Built-In Cross-Platform CAPTCHA Engines & Host-Served Isolated Frames
+
+- **What changed**: Added 7 new login & SMS CAPTCHA capabilities (`login.captcha.tcaptcha.v1`, `login.captcha.geetest4.v1`, `login.captcha.yidun.v1`, `login.captcha.dingxiang.v1`, `login.captcha.turnstile.v1`, `login.captcha.recaptcha.v1`, and `login.captcha.hcaptcha.v1` — 10 engines total alongside Aliyun V2/V3, Geetest v3, and Alicom4), relaxed all non-Aliyun `login.captcha.*.v1` capabilities to accept either `login.interaction.v1` or `login.sms.v1`, and added host-served isolated pages (`/api/plugin-captcha/frame/{engine}`, zero `'self'` `connect-src`, `MessageChannel` handshake) for origin-sensitive widgets; sites strictly pinned to their own hostname can still use desktop `login.webview-capture.v1`.
+- **Effective from**: First Agent2API host release after `3.7.7`, paired with updated `agent2api-wasm-sdk` and built-in Skill `1.0.16`.
+- **Compatibility & migration**: 100% backward-compatible for all existing Web provider plugins. Web plugins declaring the new capabilities require upgrading the Agent2API host past `3.7.7` (declare `min_app_version` accordingly).
 
 ### `3.7.7` / Later Releases — Optional `min_app_version` / `minAppVersion` in `pack.json` & Release-Level Compatibility Metadata
 

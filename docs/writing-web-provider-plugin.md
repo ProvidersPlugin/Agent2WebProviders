@@ -104,7 +104,7 @@ wasm/<provider>/
 ### 登录与凭证处理
 
 - **明确告知凭证范围**：通过 `login.forms.v1` 声明表单字段（如 Cookie、Token 或 DevTools 导出的会话信息），敏感字段由宿主负责本地加密保存。
-- **遇到人机验证不绕过**：若上游要求验证码或滑块，可使用宿主开放的受控人机验证能力（`login.captcha.aliyun.v1`、`login.captcha.geetest.v1`、`login.captcha.alicom4.v1`、`verification.claim.v1`、`verification.account.v1`）或通用二维码登录（`login.interaction.v1` `qr`）引导用户在桌面端、网页端或手机端亲自完成，禁止在插件内尝试绕过反爬机制。
+- **遇到人机验证不绕过**：若上游要求验证码或滑块，可使用宿主开放的受控人机验证能力（10 款引擎：`login.captcha.{aliyun,geetest,alicom4,tcaptcha,geetest4,yidun,dingxiang,turnstile,recaptcha,hcaptcha}.v1`、`verification.claim.v1`、`verification.account.v1`）或通用二维码登录（`login.interaction.v1` `qr`）引导用户在桌面端、网页端或手机端亲自完成，禁止在插件内尝试绕过反爬机制。
 - **不混用收费 API Key**：若上游网页接口与开放平台收费 API Key 不同，应在验证阶段拒绝误填的收费 Key 并给出清晰提示。
 - **续期诚实声明**：网页 JWT/Cookie 若无真实续期接口，将 `supports_refresh` 设为 `false`，过期后提示用户重新登录或导入，不得伪造续期成功。
 
@@ -151,6 +151,12 @@ node wasm/build.mjs deepseek-web
 ---
 
 ## 6. 协议变更记录
+
+### 2026-12（3.7.7 之后）：新增 7 款高频跨端人机验证引擎与受控宿主承载页
+
+- **变更内容**：主程序新增 `login.captcha.tcaptcha.v1`（腾讯验证码 2.0 国内/国际版）、`login.captcha.geetest4.v1`（极验四代）、`login.captcha.yidun.v1`（网易易盾）、`login.captcha.dingxiang.v1`（顶象）、`login.captcha.turnstile.v1`（Cloudflare Turnstile）、`login.captcha.recaptcha.v1`（Google reCAPTCHA v2）与 `login.captcha.hcaptcha.v1`（hCaptcha）共 7 项通用登录/短信人机验证能力（连同既有阿里云、极验三代、阿里号码认证共 10 款），放宽全部非阿里云 `login.captcha.*.v1` 为搭配 `login.interaction.v1` 或 `login.sms.v1` 任一即可，并为 6 款校验来源域名的引擎提供受控宿主静态承载页（`/api/plugin-captcha/frame/{engine}`，禁用 `connect-src 'self'`，`MessageChannel` 独占握手）；强绑官网域名的站点可继续以桌面端 `login.webview-capture.v1` 兜底。
+- **生效版本**：主程序 `3.7.7` 之后的发布版本、更新后的 `agent2api-wasm-sdk` 及内置 Skill（`1.0.16`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**；声明上述新能力的插件需先将主程序升级至 `3.7.7` 之后版本（建议同步标注 `min_app_version`）。
 
 ### 2026-12（3.7.5 之后）：提供商插件支持可选账号型批量网页抓取（`web-search.capabilities` / `web-fetch.fetch`）
 
