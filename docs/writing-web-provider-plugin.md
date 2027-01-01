@@ -152,6 +152,12 @@ node wasm/build.mjs deepseek-web
 
 ## 6. 协议变更记录
 
+### 2027-01（3.8.0）：创作者白名单赞助入口（`funding`）、登录表单说明与一键清空、短信登录支持静态附加字段
+
+- **变更内容**：`pack.json` 新增可选 `funding` 字段（仅放行 GitHub Sponsors、爱发电、Ko-fi、Buy Me a Coffee、Open Collective、Patreon、Liberapay、Polar，最多 3 条；社区巡检未声明时自动读取 `.github/FUNDING.yml`），仅在客户端插件详情页展示并受管理后台隐藏开关约束。登录表单字段新增可选 `description`（别名 `hint`）下方说明文字，非敏感选填框自动支持一键「清空」与「恢复默认」；短信登录放行最多 8 项非敏感静态 `prompts`（经 `params.inputs` 透传）。严禁后台静默强绑邀请码，如需提供作者邀请码须作为登录表单可见选填项（可预填并明示来源、支持清空）透明展示。
+- **生效版本**：主程序 `3.8.0` 及内置「Agent2API 插件制作」Skill（`1.0.18`）。
+- **兼容性与迁移**：既有网页插件 **100% 向后兼容**；旧主程序忽略 `pack.json.funding` 与 `description`，在短信登录中使用 `prompts` 时须在 `pack.json` 标注 `"min_app_version": "3.8.0"` 并先升级主程序。
+
 ### 2026-12（3.7.8 之后）：`verification.claim.v1` 签到/领取人机验证扩展至全部 10 款跨端内置引擎
 
 - **变更内容**：主程序将 `verification.claim.v1`（宿主租约校验与三端交互弹窗）从仅支持阿里云 V2/V3 扩展至全部 **10 款跨端内置人机验证引擎**：`aliyun`、`tcaptcha`、`geetest4`、`alicom4`、`geetest`、`yidun`、`dingxiang`、`turnstile`、`recaptcha`、`hcaptcha`（无需新增 `requires`）。`request.config` 的 `skipModelRequest` 改为可选布尔值，各引擎字段对齐 `login.captcha.*.v1`；`claim.verification.complete` 的 `param` 在阿里云保持原字符串，其余 9 款引擎为紧凑 JSON 字符串；三端界面复用 `/api/plugin-captcha/frame/{engine}` 与沙箱弹窗（与定时任务验证共享互斥锁），并在非阿里云回执被接收后自动延展短唤醒窗口以支持动态重发挑战。

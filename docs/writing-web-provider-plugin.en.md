@@ -128,6 +128,12 @@ Publish a GitHub Release with `*-wasm32-unknown-unknown.zip` and add the GitHub 
 
 ## 6. Protocol Change Log
 
+### `3.8.0` — Allowlisted Creator `funding`, Login Prompt `description` & Clearable Inputs, and Static SMS Login Prompts
+
+- **What changed**: `pack.json` accepts optional allowlisted `funding` links (up to 3 across GitHub Sponsors, Afdian, Ko-fi, Buy Me a Coffee, Open Collective, Patreon, Liberapay, Polar; with `.github/FUNDING.yml` fallback), rendered inside the plugin details dialog only with admin-side hide overrides. Login prompts add optional `description` (alias `hint`) helper text and one-click Clear / Restore Default for optional non-secret text fields, and SMS login now allows up to 8 static non-secret `prompts` passed via `params.inputs`. Community conduct: never silently force-bind referral codes—expose them transparently as clearable optional login fields.
+- **Effective from**: Agent2API `3.8.0` (built-in Skill `1.0.18`).
+- **Compatibility & migration**: **100% backward-compatible** with existing web provider plugins; older hosts ignore `pack.json.funding` and `description`. Set `"min_app_version": "3.8.0"` when adding `prompts` to an SMS login method.
+
 ### After `3.7.8` — Multi-Engine Check-In / Claim CAPTCHA (`verification.claim.v1`)
 
 - **What changed**: Expanded `verification.claim.v1` lease validation and desktop/web/mobile check-in verification dialogs from Aliyun V2/V3 only to all **10 built-in cross-platform CAPTCHA engines**: `aliyun`, `tcaptcha`, `geetest4`, `alicom4`, `geetest`, `yidun`, `dingxiang`, `turnstile`, `recaptcha`, and `hcaptcha` (no new `requires` flags). Made `skipModelRequest` optional in `request.config`, aligned engine fields with `login.captcha.*.v1`, kept `aliyun` `param` opaque while encoding the other 9 engines as compact JSON strings, reused `/api/plugin-captcha/frame/{engine}` and `srcDoc` dialogs with shared busy-locking against task CAPTCHAs, and extended a short wake window after accepted non-Aliyun submissions for dynamic re-challenges on fresh leases.
