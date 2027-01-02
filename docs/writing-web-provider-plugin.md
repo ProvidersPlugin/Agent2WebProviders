@@ -152,6 +152,12 @@ node wasm/build.mjs deepseek-web
 
 ## 6. 协议变更记录
 
+### 2027-01（3.8.1）：提供商设置表单扩展（`placeholder` / 多行长文本）与脚本提供商声明式配置表单
+
+- **变更内容**：公共 `provider_settings::Schema`（同时作用于 WASM 提供商 `settings_schema` 与脚本提供商 `optionsSchema`）的 `Field` 新增可选属性 `placeholder`（纯文本或本地化多语对象，限 `string` / `number`）、`multiline`（布尔，限 `string`）与 `rows`（整数 `2..=20`，仅 `multiline: true` 时可用）；开启 `multiline: true` 的 `string` 字段文本上限由 `8,192 字符 / 16 KiB` 放宽至 **`65,536 字符 / 128 KiB`**（单行普通文本仍保持 `8,192 字符 / 16 KiB`）。同步为脚本提供商（OpenCode / NPM 脚本插件）新增声明式配置表单协议（支持静态 `package.json` `magpie.settingsSchema` / `magpie.settings_schema` 优先、模块钩子 `settingsSchema` / `settings_schema` / `auth.settingsSchema` / `auth.settings_schema` 或 v2 定义 `settingsSchema` / `settings_schema`；`version: 1`、≤ 128 KiB、最多 64 字段、仅 `string`/`number`/`boolean`/`select`，禁止 `upstream_version`、`storage_provider`、`runtime_overrides` 与凭证类敏感键名；不合法 schema 不阻断加载，返回 `optionsSchemaError` 自动降级高级 JSON；管理接口支持 `optionsPatch` 增量修改与 `optionValues` / `optionEffective` / `optionInvalid` 回显）。
+- **生效版本**：主程序 `3.8.1` 及内置「Agent2API 插件制作」Skill（`1.0.19`）。
+- **兼容性与迁移**：既有网页提供商插件 **100% 向后兼容**。新网页提供商插件若在 `settings_schema` 中使用了 `placeholder` / `multiline` / `rows` 或超过 `8,192 字符 / 16 KiB` 的多行文本，旧版主程序（`< 3.8.1`）会拒绝未知字段，须在 `pack.json` 标注 `"min_app_version": "3.8.1"`；新脚本插件声明 `settingsSchema` 在旧版主程序上会被自动忽略并回退到高级 JSON，不报错。
+
 ### 2027-01（3.8.0）：创作者白名单赞助入口（`funding`）、登录表单说明与一键清空、短信登录支持静态附加字段
 
 - **变更内容**：`pack.json` 新增可选 `funding` 字段（仅放行 GitHub Sponsors、爱发电、Ko-fi、Buy Me a Coffee、Open Collective、Patreon、Liberapay、Polar，最多 3 条；社区巡检未声明时自动读取 `.github/FUNDING.yml`），仅在客户端插件详情页展示并受管理后台隐藏开关约束。登录表单字段新增可选 `description`（别名 `hint`）下方说明文字，非敏感选填框自动支持一键「清空」与「恢复默认」；短信登录放行最多 8 项非敏感静态 `prompts`（经 `params.inputs` 透传）。严禁后台静默强绑邀请码，如需提供作者邀请码须作为登录表单可见选填项（可预填并明示来源、支持清空）透明展示。
